@@ -11,7 +11,7 @@ const path = require('path');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  maxHttpBufferSize: 25e6,
+  maxHttpBufferSize: 35e6,
   cors: { origin: '*' }
 });
 
@@ -20,15 +20,23 @@ const MONGODB_URI = process.env.MONGODB_URI;
 const JWT_SECRET = process.env.JWT_SECRET || 'cyclones_secret_key_change_in_render';
 
 app.use(cors());
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ limit: '25mb', extended: true }));
+app.use(express.json({ limit: '35mb' }));
+app.use(express.urlencoded({ limit: '35mb', extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ==================== MONGODB SCHEMAS ====================
+const txLogSchema = new mongoose.Schema({
+  type: { type: String, required: true }, // 'topup' | 'game_win' | 'game_loss' | 'pro_monthly' | 'pro_yearly'
+  amount: { type: Number, required: true }, // positive or negative
+  note: { type: String, default: '' },
+  createdAt: { type: Date, default: Date.now }
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true, trim: true },
   passwordHash: { type: String, required: true },
   displayName: { type: String, default: '' },
+  bio: { type: String, default: '' },
   email: { type: String, default: '' },
   phone: { type: String, default: '' },
   provider: { type: String, default: 'local' },
@@ -42,6 +50,7 @@ const userSchema = new mongoose.Schema({
   avatar: { type: String, default: '' },
   cover: { type: String, default: '' },
   balance: { type: Number, default: 100 },
+  transactions: { type: [txLogSchema], default: [] },
   isPro: { type: Boolean, default: false },
   proPlan: { type: String, default: '' },
   proExpiresAt: { type: Date, default: null },
@@ -69,9 +78,10 @@ const postSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 const messageSchema = new mongoose.Schema({
-  roomId: { type: String, required: true, index: true }, // 'global' | 'dm_u1_u2' | 'group_xxx' | 'chess_xxx'
+  roomId: { type: String, required: true, index: true },
   sender: { type: String, required: true },
   senderName: { type: String, required: true },
+  senderPro: { type: Boolean, default: false },
   text: { type: String, default: '' },
   mediaUrl: { type: String, default: '' },
   mediaType: { type: String, default: 'none' }
@@ -93,6 +103,9 @@ function sanitizeUser(u) {
   if (!u) return null;
   const obj = u.toObject ? u.toObject() : { ...u };
   delete obj.passwordHash;
+  if (Array.isArray(obj.transactions)) {
+    obj.transactions = [...obj.transactions].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 50);
+  }
   return obj;
 }
 
@@ -113,7 +126,7 @@ function authMiddleware(req, res, next) {
 app.post('/api/auth/register', async (req, res) => {
   try {
     const {
-      username, password, displayName, email, phone, provider,
+      username, password, displayName, bio, email, phone, provider,
       dob, genderIdentity, orientation, nationality,
       timezone, battery, deviceTime
     } = req.body;
@@ -121,6 +134,9 @@ app.post('/api/auth/register', async (req, res) => {
     const cleanUser = (username || '').trim().toLowerCase();
     if (!cleanUser || !password) {
       return res.status(400).json({ error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu' });
+    }
+    if (!/^[a-z0-9_.-]{3,24}$/.test(cleanUser)) {
+      return res.status(400).json({ error: 'Tên đăng nhập gồm 3–24 ký tự (chữ thường, số, _, ., -)' });
     }
     if (password.length < 4) {
       return res.status(400).json({ error: 'Mật khẩu tối thiểu 4 ký tự' });
@@ -136,6 +152,7 @@ app.post('/api/auth/register', async (req, res) => {
       username: cleanUser,
       passwordHash,
       displayName: (displayName || '').trim() || cleanUser,
+      bio: (bio || '').trim(),
       email: (email || '').trim(),
       phone: (phone || '').trim(),
       provider: provider || 'local',
@@ -146,7 +163,9 @@ app.post('/api/auth/register', async (req, res) => {
       timezone: timezone || '',
       battery: battery || '',
       deviceTime: deviceTime || '',
-      balance: 100
+      balance: 100,
+      transactions: [{ type: 'topup', amount: 100, note: 'Số dư khởi tạo tài khoản Cyclones' }],
+      online: true
     });
 
     const token = jwt.sign({ id: created._id, username: created.username }, JWT_SECRET, { expiresIn: '30d' });
@@ -204,11 +223,11 @@ app.get('/api/bootstrap', authMiddleware, async (req, res) => {
     const allUsers = await User.find({ username: { $nin: me.blocked || [] } }).select('-passwordHash');
     const visibleUsers = allUsers.filter(u => !(u.blocked || []).includes(me.username));
 
-    const posts = await Post.find({ author: { $nin: me.blocked || [] } }).sort({ createdAt: -1 }).limit(100);
+    const posts = await Post.find({ author: { $nin: me.blocked || [] } }).sort({ createdAt: -1 }).limit(120);
     const groups = await Group.find({ members: me.username }).sort({ createdAt: -1 });
     const globalMessages = await Message.find({ roomId: 'global', sender: { $nin: me.blocked || [] } })
       .sort({ createdAt: 1 })
-      .limit(100);
+      .limit(120);
 
     return res.json({
       me: sanitizeUser(me),
@@ -227,7 +246,7 @@ app.put('/api/profile', authMiddleware, async (req, res) => {
     const me = await User.findOne({ username: req.user.username });
     if (!me) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
 
-    const fields = ['displayName', 'dob', 'genderIdentity', 'orientation', 'nationality', 'avatar', 'cover', 'email', 'phone'];
+    const fields = ['displayName', 'bio', 'dob', 'genderIdentity', 'orientation', 'nationality', 'avatar', 'cover', 'email', 'phone'];
     fields.forEach(f => {
       if (typeof req.body[f] === 'string') {
         me[f] = req.body[f];
@@ -250,7 +269,7 @@ app.put('/api/profile', authMiddleware, async (req, res) => {
   }
 });
 
-// ==================== SOCIAL GRAPH (FRIEND / UNFRIEND / BLOCK) ====================
+// ==================== SOCIAL GRAPH ====================
 app.post('/api/social/action', authMiddleware, async (req, res) => {
   try {
     const { targetUsername, action } = req.body;
@@ -288,7 +307,7 @@ app.post('/api/social/action', authMiddleware, async (req, res) => {
   }
 });
 
-// ==================== POSTS, LIKES & COMMENTS ====================
+// ==================== POSTS, LIKES, COMMENTS & DELETE ====================
 app.post('/api/posts', authMiddleware, async (req, res) => {
   try {
     const me = await User.findOne({ username: req.user.username });
@@ -311,6 +330,21 @@ app.post('/api/posts', authMiddleware, async (req, res) => {
     return res.status(201).json({ post });
   } catch (err) {
     return res.status(500).json({ error: 'Lỗi đăng bài: ' + err.message });
+  }
+});
+
+app.delete('/api/posts/:id', authMiddleware, async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Không tìm thấy bài viết' });
+    if (post.author !== req.user.username) {
+      return res.status(403).json({ error: 'Bạn chỉ có thể xóa bài viết của chính mình' });
+    }
+    await Post.deleteOne({ _id: post._id });
+    io.emit('post:deleted', { id: String(post._id) });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Lỗi xóa bài viết: ' + err.message });
   }
 });
 
@@ -373,7 +407,10 @@ app.post('/api/groups', authMiddleware, async (req, res) => {
     const membersInput = Array.isArray(req.body.members) ? req.body.members : [];
     if (!name) return res.status(400).json({ error: 'Vui lòng nhập tên nhóm chat' });
 
-    const uniqueMembers = Array.from(new Set([req.user.username, ...membersInput.map(m => String(m).trim().toLowerCase()).filter(Boolean)]));
+    const uniqueMembers = Array.from(new Set([
+      req.user.username,
+      ...membersInput.map(m => String(m).trim().toLowerCase()).filter(Boolean)
+    ]));
     const groupId = 'group_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
     const group = await Group.create({
@@ -390,7 +427,7 @@ app.post('/api/groups', authMiddleware, async (req, res) => {
   }
 });
 
-// ==================== WALLET, GAMES & PRO PLAN ($5/mo, $50/yr) ====================
+// ==================== WALLET, GAMES & PRO PLAN ====================
 app.post('/api/wallet/topup', authMiddleware, async (req, res) => {
   try {
     const amount = Number(req.body.amount);
@@ -399,6 +436,11 @@ app.post('/api/wallet/topup', authMiddleware, async (req, res) => {
     }
     const me = await User.findOne({ username: req.user.username });
     me.balance = Number((me.balance + amount).toFixed(2));
+    me.transactions.push({
+      type: 'topup',
+      amount,
+      note: `Nạp số dư +$${amount}`
+    });
     await me.save();
     io.emit('user:updated', sanitizeUser(me));
     return res.json({ user: sanitizeUser(me) });
@@ -422,6 +464,11 @@ app.post('/api/game/bettle', authMiddleware, async (req, res) => {
 
     const delta = won ? bet : -bet;
     me.balance = Number(Math.max(0, me.balance + delta).toFixed(2));
+    me.transactions.push({
+      type: won ? 'game_win' : 'game_loss',
+      amount: delta,
+      note: `${gameType || 'game'}: ${won ? 'Thắng' : 'Thua'} $${bet}`
+    });
     await me.save();
 
     io.emit('user:updated', sanitizeUser(me));
@@ -433,19 +480,28 @@ app.post('/api/game/bettle', authMiddleware, async (req, res) => {
 
 app.post('/api/pro/subscribe', authMiddleware, async (req, res) => {
   try {
-    const { cycle, cardLast4 } = req.body; // 'monthly' ($5) | 'yearly' ($50)
+    const { cycle, cardLast4 } = req.body;
     const price = cycle === 'yearly' ? 50 : 5;
     const days = cycle === 'yearly' ? 365 : 30;
 
     const me = await User.findOne({ username: req.user.username });
     if (me.balance < price) {
-      return res.status(400).json({ error: `Số dư hiện tại ($${me.balance}) chưa đủ $${price} cho gói ${cycle === 'yearly' ? 'Năm' : 'Tháng'}` });
+      return res.status(400).json({
+        error: `Số dư hiện tại ($${me.balance}) chưa đủ $${price} cho gói ${cycle === 'yearly' ? 'Năm' : 'Tháng'}`
+      });
     }
 
     me.balance = Number((me.balance - price).toFixed(2));
     me.isPro = true;
-    me.proPlan = cycle === 'yearly' ? `yearly_50_card_${cardLast4 || 'wallet'}` : `monthly_5_card_${cardLast4 || 'wallet'}`;
+    me.proPlan = cycle === 'yearly'
+      ? `yearly_50_card_${cardLast4 || 'wallet'}`
+      : `monthly_5_card_${cardLast4 || 'wallet'}`;
     me.proExpiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    me.transactions.push({
+      type: cycle === 'yearly' ? 'pro_yearly' : 'pro_monthly',
+      amount: -price,
+      note: `Kích hoạt Cyclones Pro (${cycle === 'yearly' ? 'Năm $50' : 'Tháng $5'})`
+    });
     await me.save();
 
     io.emit('user:updated', sanitizeUser(me));
@@ -484,6 +540,12 @@ io.on('connection', async (socket) => {
     if (roomId) socket.join(roomId);
   });
 
+  socket.on('chat:typing', ({ roomId }) => {
+    if (roomId) {
+      socket.to(roomId).emit('chat:typing', { username, roomId });
+    }
+  });
+
   socket.on('chat:message', async ({ roomId, text, mediaUrl, mediaType }) => {
     try {
       const targetRoom = roomId || 'global';
@@ -495,6 +557,7 @@ io.on('connection', async (socket) => {
         roomId: targetRoom,
         sender: username,
         senderName: (senderDoc && senderDoc.displayName) || username,
+        senderPro: !!(senderDoc && senderDoc.isPro),
         text: cleanText,
         mediaUrl: mediaUrl || '',
         mediaType: mediaUrl ? (mediaType || 'image') : 'none'
