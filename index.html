@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyclones - Mạng Xã Hội Động Real-Time</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Futura', 'Jost', sans-serif; }</style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen p-4">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <header class="flex items-center justify-between bg-cyan-900/40 border border-cyan-500/30 p-4 rounded-2xl">
+      <h1 class="text-2xl font-bold text-cyan-400">🌪️ CYCLONES LIVE</h1>
+      <div class="flex items-center gap-3">
+        <span id="online-count" class="text-xs bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full">0 người đang online</span>
+        <button onclick="toggleTheme()" class="text-xs bg-slate-800 px-3 py-1 rounded-full border border-slate-700">Sáng / Tối</button>
+      </div>
+    </header>
+
+    <!-- Khung đăng ký / đăng nhập trống -->
+    <div id="auth-box" class="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-3">
+      <h2 class="font-bold text-lg text-cyan-300">Đăng ký / Đăng nhập Cyclones</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="reg-name" placeholder="Tên hiển thị" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+        <input id="reg-email" placeholder="Email" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+        <input id="reg-pass" type="password" placeholder="Mật khẩu" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+        <input id="reg-dob" type="date" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+        <input id="reg-gender" placeholder="Bản dạng giới" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+        <input id="reg-orientation" placeholder="Xu hướng tính dục" class="p-2.5 rounded-xl bg-slate-800 border border-slate-700">
+      </div>
+      <div id="auth-msg" class="text-xs text-rose-400"></div>
+      <div class="flex gap-2">
+        <button onclick="registerUser()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 rounded-xl font-bold">Đăng ký mới</button>
+        <button onclick="loginUser()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl font-bold">Đăng nhập</button>
+      </div>
+    </div>
+
+    <!-- Khu vực Bảng tin & Chat 2 chiều -->
+    <div id="main-app" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="md:col-span-2 space-y-4">
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2">
+          <textarea id="post-content" placeholder="Bạn đang nghĩ gì?" class="w-full p-3 rounded-xl bg-slate-800"></textarea>
+          <input type="file" id="post-file" accept="image/*,video/*" class="text-xs text-slate-400">
+          <button onclick="createPost()" class="px-4 py-2 bg-cyan-600 rounded-xl font-bold text-sm">Đăng bài lên máy chủ</button>
+        </div>
+        <div id="feed-list" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col h-[500px]">
+        <h3 class="font-bold text-cyan-400 mb-2">💬 Chat Nhóm Toàn Cầu</h3>
+        <div id="chat-box" class="flex-1 overflow-y-auto space-y-2 text-sm mb-2"></div>
+        <div class="flex gap-2">
+          <input id="chat-input" placeholder="Nhắn tin..." class="flex-1 p-2 rounded-xl bg-slate-800 text-sm">
+          <button onclick="sendMsg()" class="px-3 py-2 bg-cyan-600 rounded-xl font-bold text-sm">Gửi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let currentUser = null;
+
+    socket.on('online_list', (users) => {
+      document.getElementById('online-count').textContent = `${users.length} người đang online`;
+    });
+
+    socket.on('new_post', (post) => renderPost(post, true));
+    socket.on('receive_message', (msg) => appendMsg(msg));
+    socket.on('room_history', (msgs) => msgs.forEach(m => appendMsg({ senderName: m.sender_name, text: m.text })));
+
+    function toggleTheme() {
+      document.body.classList.toggle('bg-slate-950');
+      document.body.classList.toggle('bg-slate-100');
+      document.body.classList.toggle('text-white');
+      document.body.classList.toggle('text-slate-900');
+    }
+
+    async function registerUser() {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('reg-name').value,
+          email: document.getElementById('reg-email').value,
+          password: document.getElementById('reg-pass').value,
+          dob: document.getElementById('reg-dob').value,
+          genderIdentity: document.getElementById('reg-gender').value,
+          sexualOrientation: document.getElementById('reg-orientation').value,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+        })
+      });
+      const data = await res.json();
+      if (data.error) { document.getElementById('auth-msg').textContent = data.error; return; }
+      enterApp(data);
+    }
+
+    async function loginUser() {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('reg-email').value,
+          password: document.getElementById('reg-pass').value
+        })
+      });
+      const data = await res.json();
+      if (data.error) { document.getElementById('auth-msg').textContent = data.error; return; }
+      enterApp(data);
+    }
+
+    async function enterApp(user) {
+      currentUser = user;
+      document.getElementById('auth-box').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      socket.emit('user_online', user);
+      socket.emit('join_room', 'global');
+      const posts = await (await fetch('/api/posts')).json();
+      posts.forEach(p => renderPost(p, false));
+    }
+
+    async function createPost() {
+      const formData = new FormData();
+      formData.append('userId', currentUser.id);
+      formData.append('authorName', currentUser.name);
+      formData.append('content', document.getElementById('post-content').value);
+      const file = document.getElementById('post-file').files[0];
+      if (file) {
+        formData.append('media', file);
+        formData.append('mediaType', file.type.startsWith('video') ? 'video' : 'image');
+      }
+      await fetch('/api/posts', { method: 'POST', body: formData });
+      document.getElementById('post-content').value = '';
+    }
+
+    function renderPost(p, prepend) {
+      const el = document.createElement('div');
+      el.className = 'bg-slate-900 text-white p-4 rounded-2xl border border-slate-800 space-y-2';
+      let mediaHtml = '';
+      if (p.media_url) {
+        mediaHtml = p.media_type === 'video'
+          ? `<video src="${p.media_url}" controls class="rounded-xl max-h-64 w-full"></video>`
+          : `<img src="${p.media_url}" class="rounded-xl max-h-64 w-full object-cover">`;
+      }
+      el.innerHTML = `<div class="font-bold text-cyan-400">${p.author_name}</div><p>${p.content}</p>${mediaHtml}`;
+      const list = document.getElementById('feed-list');
+      prepend ? list.prepend(el) : list.appendChild(el);
+    }
+
+    function sendMsg() {
+      const input = document.getElementById('chat-input');
+      if (!input.value.trim()) return;
+      socket.emit('send_message', { roomId: 'global', senderName: currentUser.name, text: input.value });
+      input.value = '';
+    }
+
+    function appendMsg(m) {
+      const box = document.getElementById('chat-box');
+      box.innerHTML += `<div class="bg-slate-800 text-white p-2 rounded-lg"><b class="text-cyan-400">${m.senderName}:</b> ${m.text}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+</body>
+</html>
