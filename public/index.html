@@ -1343,4 +1343,331 @@
         }).join('');
       }
 
-      const blockedArr = Array
+      const blockedArr = Array.from(blockedSet);
+      blockedBox.innerHTML = blockedArr.length
+        ? blockedArr.map(uname => `
+            <div class="flex items-center justify-between cy-soft rounded-xl px-3 py-2">
+              <span>@${uname}</span>
+              <button onclick="socialAction('${uname}', 'unblock')" class="text-teal-600 dark:text-teal-300 font-semibold">Bỏ chặn</button>
+            </div>
+          `).join('')
+        : `<div class="cy-muted">Không có người dùng nào bị chặn.</div>`;
+    }
+
+    function renderRightUsers() {
+      const box = document.getElementById('rightUsersList');
+      const blockedSet = new Set(ME?.blocked || []);
+      const list = USERS.filter(u => u.username !== ME?.username && !blockedSet.has(u.username));
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs cy-muted">Chưa có thành viên khác trực tuyến.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(u => `
+        <div onclick="openDmWith('${u.username}', '${u.displayName || u.username}')" class="flex items-center justify-between p-2 rounded-xl cy-soft cursor-pointer hover:border-teal-500 transition">
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${u.displayName || u.username}</div>
+            <div class="text-[11px] cy-muted truncate">@${u.username}</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${u.online ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+        </div>
+      `).join('');
+    }
+
+    function openDmWith(targetUsername, targetName) {
+      switchTab('chat');
+      selectChatRoom(makeDmRoom(ME.username, targetUsername), `Chat riêng với ${targetName}`, `@${targetUsername}`);
+    }
+
+    async function socialAction(targetUsername, action) {
+      try {
+        const res = await api('/api/social/action', {
+          method: 'POST',
+          body: JSON.stringify({ targetUsername, action })
+        });
+        ME = res.me;
+        renderUserShell();
+        renderPeople();
+        renderRightUsers();
+        showToast('Đã cập nhật kết nối');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // ==================== GAMES: CHESS 2D, XIANGQI, TAI XIU ====================
+    function switchGame(name) {
+      document.querySelectorAll('.game-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`game-${name}`).classList.remove('hidden');
+      ['chess', 'xiangqi', 'taixiu'].forEach(g => {
+        const btn = document.getElementById(`gbtn-${g}`);
+        btn.className = `px-4 py-2 rounded-xl text-xs font-bold ${g === name ? 'cy-btn' : 'cy-soft'}`;
+      });
+    }
+
+    const INITIAL_CHESS = [
+      ['r','n','b','q','k','b','n','r'],
+      ['p','p','p','p','p','p','p','p'],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['','','','','','','',''],
+      ['P','P','P','P','P','P','P','P'],
+      ['R','N','B','Q','K','B','N','R']
+    ];
+    const CHESS_GLYPHS = {
+      K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+      k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+    };
+    let chessBoard = INITIAL_CHESS.map(r => [...r]);
+    let chessTurn = 'w';
+    let chessSelected = null;
+
+    function resetChessBoard() {
+      chessBoard = INITIAL_CHESS.map(r => [...r]);
+      chessTurn = 'w';
+      chessSelected = null;
+      renderChessBoard();
+      if (SOCKET) SOCKET.emit('game:move', { roomId: 'chess_table', gameType: 'chess', moveData: { board: chessBoard, turn: chessTurn } });
+    }
+
+    function renderChessBoard() {
+      const box = document.getElementById('chessBoard');
+      if (!box) return;
+      document.getElementById('chessStatus').textContent = `Lượt đi: ${chessTurn === 'w' ? 'Trắng' : 'Đen'}`;
+      let html = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isLight = (r + c) % 2 === 0;
+          const isSel = chessSelected && chessSelected.r === r && chessSelected.c === c;
+          const piece = chessBoard[r][c];
+          html += `
+            <button type="button" onclick="clickChessSquare(${r}, ${c})"
+              class="flex items-center justify-center text-2xl sm:text-3xl select-none ${isLight ? 'bg-teal-100 text-teal-950' : 'bg-teal-700 text-white'} ${isSel ? 'ring-4 ring-inset ring-amber-400' : ''}">
+              ${piece ? CHESS_GLYPHS[piece] : ''}
+            </button>
+          `;
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    function clickChessSquare(r, c) {
+      const piece = chessBoard[r][c];
+      if (!chessSelected) {
+        if (!piece) return;
+        const isWhitePiece = piece === piece.toUpperCase();
+        if ((chessTurn === 'w' && !isWhitePiece) || (chessTurn === 'b' && isWhitePiece)) {
+          return showToast('Chưa tới lượt quân này', true);
+        }
+        chessSelected = { r, c };
+        renderChessBoard();
+      } else {
+        if (chessSelected.r === r && chessSelected.c === c) {
+          chessSelected = null;
+          renderChessBoard();
+          return;
+        }
+        chessBoard[r][c] = chessBoard[chessSelected.r][chessSelected.c];
+        chessBoard[chessSelected.r][chessSelected.c] = '';
+        chessSelected = null;
+        chessTurn = chessTurn === 'w' ? 'b' : 'w';
+        renderChessBoard();
+        if (SOCKET) {
+          SOCKET.emit('game:move', {
+            roomId: 'chess_table',
+            gameType: 'chess',
+            moveData: { board: chessBoard, turn: chessTurn }
+          });
+        }
+      }
+    }
+
+    async function loadChessChat() {
+      try {
+        const res = await api('/api/messages/chess_table');
+        CHESS_MESSAGES = res.messages || [];
+        renderChessChat();
+      } catch (_) {}
+      if (SOCKET) SOCKET.emit('room:join', 'chess_table');
+    }
+
+    function renderChessChat() {
+      const box = document.getElementById('chessChatBox');
+      if (!box) return;
+      box.innerHTML = CHESS_MESSAGES.map(m => `<div><strong>${m.senderName || m.sender}:</strong> ${m.text}</div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChessChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chessChatInput');
+      const text = input.value.trim();
+      if (!text || !SOCKET) return;
+      SOCKET.emit('chat:message', { roomId: 'chess_table', text });
+      input.value = '';
+    }
+
+    const INITIAL_XIANGQI = [
+      ['r','h','e','a','g','a','e','h','r'],
+      ['','','','','','','','',''],
+      ['','c','','','','','','c',''],
+      ['s','','s','','s','','s','','s'],
+      ['','','','','','','','',''],
+      ['','','','','','','','',''],
+      ['S','','S','','S','','S','','S'],
+      ['','C','','','','','','C',''],
+      ['','','','','','','','',''],
+      ['R','H','E','A','G','A','E','H','R']
+    ];
+    const XIANGQI_LABELS = {
+      G: '帥', A: '仕', E: '相', H: '馬', R: '車', C: '砲', S: '兵',
+      g: '將', a: '士', e: '象', h: '馬', r: '車', c: '砲', s: '卒'
+    };
+    let xiangqiBoard = INITIAL_XIANGQI.map(r => [...r]);
+    let xiangqiTurn = 'r';
+    let xiangqiSelected = null;
+
+    function resetXiangqiBoard() {
+      xiangqiBoard = INITIAL_XIANGQI.map(r => [...r]);
+      xiangqiTurn = 'r';
+      xiangqiSelected = null;
+      renderXiangqiBoard();
+      if (SOCKET) SOCKET.emit('game:move', { roomId: 'xiangqi_table', gameType: 'xiangqi', moveData: { board: xiangqiBoard, turn: xiangqiTurn } });
+    }
+
+    function renderXiangqiBoard() {
+      const box = document.getElementById('xiangqiBoard');
+      if (!box) return;
+      document.getElementById('xiangqiStatus').textContent = `Lượt đi: ${xiangqiTurn === 'r' ? 'Đỏ' : 'Đen'}`;
+      let html = '';
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 9; c++) {
+          const piece = xiangqiBoard[r][c];
+          const isSel = xiangqiSelected && xiangqiSelected.r === r && xiangqiSelected.c === c;
+          const isRed = piece && piece === piece.toUpperCase();
+          html += `
+            <button type="button" onclick="clickXiangqiSquare(${r}, ${c})"
+              class="flex items-center justify-center text-xs sm:text-sm font-bold cy-soft ${isSel ? 'ring-2 ring-amber-400' : ''} ${piece ? (isRed ? 'text-rose-500' : 'text-teal-700 dark:text-teal-200') : ''}">
+              ${piece ? XIANGQI_LABELS[piece] : ''}
+            </button>
+          `;
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    function clickXiangqiSquare(r, c) {
+      const piece = xiangqiBoard[r][c];
+      if (!xiangqiSelected) {
+        if (!piece) return;
+        const isRed = piece === piece.toUpperCase();
+        if ((xiangqiTurn === 'r' && !isRed) || (xiangqiTurn === 'b' && isRed)) {
+          return showToast('Chưa tới lượt phe này', true);
+        }
+        xiangqiSelected = { r, c };
+        renderXiangqiBoard();
+      } else {
+        if (xiangqiSelected.r === r && xiangqiSelected.c === c) {
+          xiangqiSelected = null;
+          renderXiangqiBoard();
+          return;
+        }
+        xiangqiBoard[r][c] = xiangqiBoard[xiangqiSelected.r][xiangqiSelected.c];
+        xiangqiBoard[xiangqiSelected.r][xiangqiSelected.c] = '';
+        xiangqiSelected = null;
+        xiangqiTurn = xiangqiTurn === 'r' ? 'b' : 'r';
+        renderXiangqiBoard();
+        if (SOCKET) {
+          SOCKET.emit('game:move', {
+            roomId: 'xiangqi_table',
+            gameType: 'xiangqi',
+            moveData: { board: xiangqiBoard, turn: xiangqiTurn }
+          });
+        }
+      }
+    }
+
+    async function playTaiXiu() {
+      try {
+        const stake = Number(document.getElementById('txStake').value);
+        const choice = document.getElementById('txChoice').value;
+        if (!stake || stake <= 0) return showToast('Nhập mức cược hợp lệ', true);
+
+        const d1 = Math.floor(1 + Math.random() * 6);
+        const d2 = Math.floor(1 + Math.random() * 6);
+        const d3 = Math.floor(1 + Math.random() * 6);
+        const sum = d1 + d2 + d3;
+        const outcome = sum >= 11 ? 'TAI' : 'XIU';
+        const won = outcome === choice;
+
+        document.getElementById('diceDisplay').innerHTML = `
+          <div class="w-14 h-14 rounded-2xl cy-soft flex items-center justify-center text-xl font-bold">${d1}</div>
+          <div class="w-14 h-14 rounded-2xl cy-soft flex items-center justify-center text-xl font-bold">${d2}</div>
+          <div class="w-14 h-14 rounded-2xl cy-soft flex items-center justify-center text-xl font-bold">${d3}</div>
+        `;
+
+        const res = await api('/api/game/bettle', {
+          method: 'POST',
+          body: JSON.stringify({ gameType: 'taixiu', stake, won })
+        });
+        ME = res.user;
+        renderUserShell();
+
+        const msg = `Tổng ${sum} điểm (${outcome === 'TAI' ? 'TÀI' : 'XỈU'}) — ${won ? `Thắng +$${stake}` : `Thua -$${stake}`}`;
+        document.getElementById('txResultText').textContent = msg;
+        showToast(msg, !won);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // ==================== WALLET & PRO ====================
+    async function topupWallet() {
+      try {
+        const amount = Number(document.getElementById('topupAmount').value);
+        const res = await api('/api/wallet/topup', { method: 'POST', body: JSON.stringify({ amount }) });
+        ME = res.user;
+        renderUserShell();
+        document.getElementById('topupAmount').value = '';
+        showToast(`Đã nạp $${amount} vào ví`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function subscribePro() {
+      try {
+        const cycle = document.querySelector('input[name="proCycle"]:checked')?.value || 'monthly';
+        const cardRaw = document.getElementById('payCardNumber').value.trim();
+        const cardLast4 = cardRaw.slice(-4);
+        const res = await api('/api/pro/subscribe', {
+          method: 'POST',
+          body: JSON.stringify({ cycle, cardLast4 })
+        });
+        ME = res.user;
+        renderUserShell();
+        document.getElementById('payCardNumber').value = '';
+        document.getElementById('payCardCvv').value = '';
+        showToast(`Kích hoạt gói Pro thành công! Đã mở khóa gọi / FaceTime`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // ==================== INIT ====================
+    (async function init() {
+      applyTheme(localStorage.getItem('cyclones_theme') || 'light');
+      updateDeviceDiagnostics();
+      setInterval(updateDeviceDiagnostics, 30000);
+
+      if (TOKEN) {
+        try {
+          await enterApp();
+        } catch (_) {
+          logout();
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
