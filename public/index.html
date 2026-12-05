@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CYCLONES — Mạng Xã Hội Tương Tác Thời Gian Thực</title>
+  <title>CYCLONES — Mạng Xã Hội Động 2 Chiều</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Futura:wght@400;500;600;700&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -11,31 +11,33 @@
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --bg-app: #ecfdf9;
+      --bg-app: #e6fbf6;
+      --bg-grad: radial-gradient(circle at top left, rgba(20, 184, 166, 0.18), transparent 45%), radial-gradient(circle at top right, rgba(16, 185, 129, 0.14), transparent 45%);
       --bg-card: #ffffff;
-      --bg-soft: #f0fdfa;
-      --bg-input: #f8fafc;
-      --text-main: #062824;
-      --text-muted: #4b6b66;
-      --border-line: #ccebe5;
+      --bg-soft: #eefbf7;
+      --bg-input: #f5fbf9;
+      --text-main: #052622;
+      --text-muted: #496c67;
+      --border-line: #c7ece3;
       --accent: #0d9488;
       --accent-2: #059669;
-      --accent-soft: rgba(13, 148, 136, 0.12);
-      --shadow-card: 0 10px 30px -10px rgba(13, 148, 136, 0.14);
+      --accent-soft: rgba(13, 148, 136, 0.13);
+      --shadow-card: 0 12px 32px -12px rgba(13, 148, 136, 0.18);
     }
 
     html[data-theme="dark"] {
-      --bg-app: #061514;
-      --bg-card: #0c2220;
-      --bg-soft: #102e2b;
-      --bg-input: #081b1a;
+      --bg-app: #041312;
+      --bg-grad: radial-gradient(circle at top left, rgba(20, 184, 166, 0.16), transparent 45%), radial-gradient(circle at top right, rgba(6, 182, 212, 0.1), transparent 45%);
+      --bg-card: #0a201e;
+      --bg-soft: #0f2c29;
+      --bg-input: #071918;
       --text-main: #ecfdf9;
-      --text-muted: #8fb8b1;
-      --border-line: #1a3f3b;
+      --text-muted: #8cb8b1;
+      --border-line: #183d39;
       --accent: #14b8a6;
       --accent-2: #10b981;
-      --accent-soft: rgba(20, 184, 166, 0.16);
-      --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+      --accent-soft: rgba(20, 184, 166, 0.18);
+      --shadow-card: 0 14px 36px -14px rgba(0, 0, 0, 0.72);
     }
 
     * {
@@ -44,7 +46,8 @@
     }
 
     body {
-      background: var(--bg-app);
+      background-color: var(--bg-app);
+      background-image: var(--bg-grad);
       color: var(--text-main);
       min-height: 100vh;
       margin: 0;
@@ -82,7 +85,7 @@
     }
 
     .cy-btn:hover {
-      filter: brightness(1.06);
+      filter: brightness(1.07);
       transform: translateY(-1px);
     }
 
@@ -103,8 +106,8 @@
       display: grid;
       grid-template-columns: repeat(8, minmax(0, 1fr));
       aspect-ratio: 1 / 1;
-      border: 2px solid var(--border-line);
-      border-radius: 12px;
+      border: 3px solid var(--accent);
+      border-radius: 16px;
       overflow: hidden;
     }
 
@@ -113,8 +116,8 @@
       grid-template-columns: repeat(9, minmax(0, 1fr));
       grid-template-rows: repeat(10, minmax(0, 1fr));
       aspect-ratio: 9 / 10;
-      border: 2px solid var(--border-line);
-      border-radius: 12px;
+      border: 3px solid var(--accent);
+      border-radius: 16px;
       overflow: hidden;
     }
 
@@ -130,8 +133,8 @@
   </style>
 </head>
 <body>
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden max-w-sm px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-xl bg-teal-700"></div>
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden max-w-sm px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-2xl bg-teal-700"></div>
 
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-40 border-b backdrop-blur-md" style="background: color-mix(in srgb, var(--bg-card) 88%, transparent); border-color: var(--border-line);">
@@ -149,11 +152,11 @@
             <span class="text-xl font-bold tracking-wider text-teal-600 dark:text-teal-400">CYCLONES</span>
             <span id="headerProBadge" class="hidden px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-400/20 text-amber-500 border border-amber-400/40">PRO</span>
           </div>
-          <p class="text-[11px] cy-muted hidden sm:block">Mạng Xã Hội 2 Chiều Thời Gian Thực</p>
+          <p class="text-[11px] cy-muted hidden sm:block">Mạng Xã Hội Tương Tác 2 Chiều</p>
         </div>
       </div>
 
-      <!-- CENTER NAV (WHEN LOGGED IN) -->
+      <!-- DESKTOP NAV -->
       <nav id="mainNav" class="hidden md:flex items-center gap-1.5">
         <button data-tab="feed" onclick="switchTab('feed')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium transition">Bảng tin</button>
         <button data-tab="chat" onclick="switchTab('chat')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium transition">Nhắn tin</button>
@@ -165,12 +168,12 @@
 
       <!-- RIGHT CONTROLS -->
       <div class="flex items-center gap-2">
-        <div id="headerBalancePill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cy-soft text-teal-600 dark:text-teal-300">
+        <div id="headerBalancePill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cy-soft text-teal-600 dark:text-teal-300">
           <span>Ví:</span>
           <span id="headerBalance">$0</span>
         </div>
 
-        <button onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối" class="px-3 py-2 rounded-xl text-xs font-semibold cy-soft hover:border-teal-500 transition">
+        <button onclick="toggleTheme()" class="px-3 py-2 rounded-xl text-xs font-semibold cy-soft hover:border-teal-500 transition">
           <span id="themeLabel">Tối</span>
         </button>
 
@@ -191,10 +194,10 @@
     </div>
   </header>
 
-  <!-- ==================== AUTH SCREEN (EMPTY BY DEFAULT) ==================== -->
-  <section id="authSection" class="max-w-5xl mx-auto px-4 py-8">
+  <!-- ==================== AUTH SCREEN (EMPTY INPUTS) ==================== -->
+  <section id="authSection" class="max-w-6xl mx-auto px-4 py-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- LEFT BRAND & LIVE DEVICE DIAGNOSTICS -->
+      <!-- LEFT BRAND & DIAGNOSTICS -->
       <div class="lg:col-span-5 cy-card rounded-3xl p-6 space-y-5">
         <div class="flex items-center gap-3">
           <svg class="w-12 h-12 cy-spin" viewBox="0 0 64 64" fill="none">
@@ -205,33 +208,32 @@
           </svg>
           <div>
             <h1 class="text-2xl font-bold tracking-wide">CYCLONES</h1>
-            <p class="text-xs cy-muted">Kết nối 2 chiều • Không dữ liệu mẫu</p>
+            <p class="text-xs cy-muted">Nền tảng mạng xã hội động 2 chiều</p>
           </div>
         </div>
 
         <p class="text-sm leading-relaxed cy-muted">
-          Đăng ký tài khoản thật để đăng bài, chia sẻ ảnh/video/phim, trò chuyện riêng hoặc theo nhóm, kết bạn/chặn người dùng, chơi Cờ Vua 2D có chat, Cờ Tướng, Tài Xỉu và nâng cấp gói <strong>Pro ($5/tháng hoặc $50/năm)</strong> để mở khóa gọi video/FaceTime.
+          Đăng ký hoặc đăng nhập để đăng ảnh, video và phim, nhắn tin riêng hoặc chat nhóm, kết bạn/hủy kết bạn/chặn người dùng, chơi Cờ Vua 2D có chat, Cờ Tướng, Tài Xỉu, quản lý ví số dư và nâng cấp gói <strong>Pro ($5/tháng hoặc $50/năm)</strong> mở khóa gọi video/FaceTime.
         </p>
 
-        <div class="cy-soft rounded-2xl p-4 space-y-2 text-xs">
-          <div class="font-bold text-teal-600 dark:text-teal-300 uppercase tracking-wider">Kiểm tra thiết bị thời gian thực</div>
-          <div class="flex justify-between gap-2"><span class="cy-muted">Ngày & giờ:</span><span id="diagTime" class="font-semibold text-right">--</span></div>
+        <div class="cy-soft rounded-2xl p-4 space-y-2.5 text-xs">
+          <div class="font-bold text-teal-600 dark:text-teal-300 uppercase tracking-wider">Thông tin thiết bị & hệ thống</div>
+          <div class="flex justify-between gap-2"><span class="cy-muted">Ngày giờ:</span><span id="diagTime" class="font-semibold text-right">--</span></div>
           <div class="flex justify-between gap-2"><span class="cy-muted">Múi giờ:</span><span id="diagTz" class="font-semibold text-right">--</span></div>
           <div class="flex justify-between gap-2"><span class="cy-muted">Mức pin:</span><span id="diagBattery" class="font-semibold text-right">Đang kiểm tra...</span></div>
         </div>
 
-        <!-- QUICK SSO AUTH -->
         <div class="space-y-2">
-          <div class="text-xs font-semibold cy-muted uppercase tracking-wider">Xác thực nhanh</div>
+          <div class="text-xs font-semibold cy-muted uppercase tracking-wider">Đăng nhập nhanh qua tài khoản khác</div>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="quickSSO('Google')" class="py-2.5 px-2 rounded-xl text-xs font-semibold cy-soft hover:border-teal-500 transition">Google</button>
-            <button type="button" onclick="quickSSO('Facebook')" class="py-2.5 px-2 rounded-xl text-xs font-semibold cy-soft hover:border-teal-500 transition">Facebook</button>
-            <button type="button" onclick="quickSSO('Apple')" class="py-2.5 px-2 rounded-xl text-xs font-semibold cy-soft hover:border-teal-500 transition">Apple</button>
+            <button type="button" onclick="quickSSO('Google')" class="py-2.5 px-2 rounded-xl text-xs font-bold cy-soft hover:border-teal-500 transition">Google</button>
+            <button type="button" onclick="quickSSO('Facebook')" class="py-2.5 px-2 rounded-xl text-xs font-bold cy-soft hover:border-teal-500 transition">Facebook</button>
+            <button type="button" onclick="quickSSO('Apple')" class="py-2.5 px-2 rounded-xl text-xs font-bold cy-soft hover:border-teal-500 transition">Apple</button>
           </div>
         </div>
       </div>
 
-      <!-- RIGHT LOGIN / REGISTER TABS (ALL INPUTS EMPTY) -->
+      <!-- RIGHT LOGIN / REGISTER -->
       <div class="lg:col-span-7 cy-card rounded-3xl p-6 sm:p-8">
         <div class="flex gap-2 p-1 rounded-2xl cy-soft mb-6">
           <button id="tabLoginBtn" onclick="setAuthMode('login')" class="flex-1 py-2.5 rounded-xl text-sm font-bold cy-btn">Đăng nhập</button>
@@ -248,7 +250,7 @@
             <label class="block text-xs font-semibold mb-1.5">Mật khẩu</label>
             <input id="loginPassword" type="password" value="" placeholder="" class="w-full px-4 py-3 rounded-xl text-sm cy-input" required />
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold cy-btn">Vào Cyclones</button>
+          <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold cy-btn">Đăng nhập Cyclones</button>
         </form>
 
         <!-- REGISTER FORM -->
@@ -275,7 +277,6 @@
             </div>
           </div>
 
-          <!-- EMAIL / PHONE + OTP WHEN NOT USING GOOGLE/FACEBOOK/APPLE -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold mb-1.5">Email (nếu không dùng Google/FB/Apple)</label>
@@ -289,12 +290,12 @@
 
           <div class="cy-soft rounded-2xl p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-semibold">Xác thực OTP Email / SĐT</span>
+              <span class="text-xs font-semibold">Xác thực OTP qua Email / Số điện thoại</span>
               <button type="button" onclick="sendOtpCode()" class="px-3 py-1.5 rounded-lg text-xs font-bold cy-btn">Gửi mã OTP</button>
             </div>
             <div class="flex items-center gap-2">
               <input id="regOtpInput" type="text" value="" maxlength="6" placeholder="" class="flex-1 px-3 py-2 rounded-xl text-sm cy-input" />
-              <span id="otpHint" class="text-xs font-semibold text-teal-600 dark:text-teal-300"></span>
+              <span id="otpHint" class="text-xs font-bold text-teal-600 dark:text-teal-300"></span>
             </div>
           </div>
 
@@ -313,137 +314,163 @@
             </div>
           </div>
 
-          <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold cy-btn">Tạo tài khoản Cyclones</button>
+          <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold cy-btn">Đăng ký tài khoản</button>
         </form>
       </div>
     </div>
   </section>
 
-  <!-- ==================== MAIN APP SHELL ==================== -->
+  <!-- ==================== MAIN APP ==================== -->
   <main id="appSection" class="hidden max-w-7xl mx-auto px-4 py-6">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <!-- LEFT SIDEBAR -->
       <aside class="lg:col-span-3 space-y-4">
         <div class="cy-card rounded-3xl overflow-hidden">
-          <div id="sideCoverBox" class="h-24 bg-gradient-to-r from-teal-600 to-emerald-500 bg-cover bg-center"></div>
-          <div class="px-4 pb-4 -mt-10">
+          <div id="sideCoverBox" class="h-28 bg-gradient-to-r from-teal-600 via-emerald-500 to-cyan-600 bg-cover bg-center"></div>
+          <div class="px-4 pb-4 -mt-11">
             <div class="flex items-end justify-between">
               <div id="sideAvatarBox" class="w-20 h-20 rounded-2xl border-4 flex items-center justify-center text-2xl font-bold overflow-hidden bg-teal-700 text-white" style="border-color: var(--bg-card);"></div>
-              <span id="sideProPill" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-500 border border-amber-400/40">Cyclones Pro</span>
+              <span id="sideProPill" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-500 border border-amber-400/40">PRO</span>
             </div>
             <h2 id="sideName" class="mt-2.5 text-lg font-bold truncate">--</h2>
             <p id="sideHandle" class="text-xs cy-muted truncate">@--</p>
+            <p id="sideBio" class="text-xs cy-muted mt-1 line-clamp-2"></p>
 
-            <div class="mt-3 pt-3 border-t grid grid-cols-2 gap-2 text-center" style="border-color: var(--border-line);">
+            <div class="mt-3 pt-3 border-t grid grid-cols-3 gap-1.5 text-center" style="border-color: var(--border-line);">
               <div class="cy-soft rounded-xl p-2">
-                <div class="text-[11px] cy-muted">Số dư</div>
-                <div id="sideBalance" class="text-sm font-bold text-teal-600 dark:text-teal-300">$0</div>
+                <div class="text-[10px] cy-muted">Số dư</div>
+                <div id="sideBalance" class="text-xs font-bold text-teal-600 dark:text-teal-300">$0</div>
               </div>
               <div class="cy-soft rounded-xl p-2">
-                <div class="text-[11px] cy-muted">Bạn bè</div>
-                <div id="sideFriendsCount" class="text-sm font-bold">0</div>
+                <div class="text-[10px] cy-muted">Bạn bè</div>
+                <div id="sideFriendsCount" class="text-xs font-bold">0</div>
+              </div>
+              <div class="cy-soft rounded-xl p-2">
+                <div class="text-[10px] cy-muted">Bài đăng</div>
+                <div id="sidePostsCount" class="text-xs font-bold">0</div>
               </div>
             </div>
+
+            <div id="sideIdentityMeta" class="mt-3 space-y-1 text-[11px] cy-muted"></div>
           </div>
         </div>
 
         <div class="cy-card rounded-3xl p-4 space-y-2 text-xs">
-          <div class="font-bold text-teal-600 dark:text-teal-300 uppercase tracking-wider">Trạng thái thiết bị</div>
-          <div class="flex justify-between"><span class="cy-muted">Ngày giờ:</span><span id="appDiagTime" class="font-semibold">--</span></div>
-          <div class="flex justify-between"><span class="cy-muted">Múi giờ:</span><span id="appDiagTz" class="font-semibold">--</span></div>
-          <div class="flex justify-between"><span class="cy-muted">Pin:</span><span id="appDiagBattery" class="font-semibold">--</span></div>
+          <div class="font-bold text-teal-600 dark:text-teal-300 uppercase tracking-wider">Kiểm tra thiết bị</div>
+          <div class="flex justify-between gap-2"><span class="cy-muted">Ngày giờ:</span><span id="appDiagTime" class="font-semibold text-right">--</span></div>
+          <div class="flex justify-between gap-2"><span class="cy-muted">Múi giờ:</span><span id="appDiagTz" class="font-semibold text-right">--</span></div>
+          <div class="flex justify-between gap-2"><span class="cy-muted">Pin:</span><span id="appDiagBattery" class="font-semibold text-right">--</span></div>
         </div>
       </aside>
 
-      <!-- CENTER DYNAMIC CONTENT -->
+      <!-- CENTER CONTENT -->
       <div class="lg:col-span-6 space-y-6">
         <!-- 1. FEED TAB -->
         <section id="tab-feed" class="tab-panel space-y-5">
-          <!-- CREATE POST -->
-          <div class="cy-card rounded-3xl p-5 space-y-3">
-            <div class="font-bold text-base">Đăng bài viết, ảnh, video hoặc phim</div>
-            <textarea id="postContent" rows="3" placeholder="Chia sẻ cập nhật của bạn..." class="w-full p-3.5 rounded-2xl text-sm cy-input"></textarea>
+          <div class="cy-card rounded-3xl p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base">Đăng bài viết, ảnh, video hoặc phim</h3>
+              <span class="text-xs font-semibold text-teal-600 dark:text-teal-300">Đồng bộ 2 chiều</span>
+            </div>
+
+            <textarea id="postContent" rows="3" placeholder="Bạn đang nghĩ gì? Chia sẻ trạng thái, hình ảnh, video hoặc phim..." class="w-full p-3.5 rounded-2xl text-sm cy-input"></textarea>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold mb-1">Loại nội dung đính kèm</label>
+                <label class="block text-xs font-semibold mb-1">Loại nội dung</label>
                 <select id="postMediaType" class="w-full px-3 py-2.5 rounded-xl text-sm cy-input">
                   <option value="none">Chỉ văn bản</option>
-                  <option value="image">Ảnh</option>
+                  <option value="image">Hình ảnh</option>
                   <option value="video">Video</option>
-                  <option value="movie">Phim (File video hoặc link phim)</option>
+                  <option value="movie">Phim</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold mb-1">Tải ảnh / video / phim từ máy</label>
+                <label class="block text-xs font-semibold mb-1">Tải tệp ảnh / video / phim</label>
                 <input id="postFileInput" type="file" accept="image/*,video/*" onchange="handlePostFile(event)" class="w-full text-xs cy-input rounded-xl p-2" />
               </div>
             </div>
 
             <div id="postMediaUrlWrap" class="hidden">
-              <label class="block text-xs font-semibold mb-1">Hoặc dán đường dẫn ảnh / video / phim</label>
+              <label class="block text-xs font-semibold mb-1">Hoặc nhập đường dẫn ảnh / video / phim</label>
               <input id="postMediaUrl" type="text" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
             </div>
 
             <div id="postPreviewBox" class="hidden cy-soft rounded-2xl p-3"></div>
 
             <div class="flex justify-end">
-              <button onclick="createPost()" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Đăng lên bảng tin</button>
+              <button onclick="createPost()" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Đăng bài</button>
             </div>
           </div>
 
-          <!-- FEED STREAM -->
+          <!-- SEARCH & FILTER -->
+          <div class="cy-card rounded-2xl p-3.5 flex flex-col sm:flex-row gap-2.5">
+            <input id="feedSearchInput" oninput="renderFeed()" type="text" placeholder="Tìm kiếm bài viết hoặc người đăng..." class="flex-1 px-3.5 py-2 rounded-xl text-xs cy-input" />
+            <select id="feedFilterType" onchange="renderFeed()" class="px-3 py-2 rounded-xl text-xs cy-input">
+              <option value="all">Tất cả loại bài</option>
+              <option value="image">Chỉ ảnh</option>
+              <option value="video">Chỉ video</option>
+              <option value="movie">Chỉ phim</option>
+            </select>
+          </div>
+
           <div id="feedList" class="space-y-4"></div>
         </section>
 
-        <!-- 2. CHAT TAB (GLOBAL + DM + GROUP + FACETIME PRO) -->
+        <!-- 2. CHAT TAB -->
         <section id="tab-chat" class="tab-panel hidden space-y-4">
           <div class="cy-card rounded-3xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 id="activeRoomTitle" class="text-lg font-bold">Sảnh Chung Cyclones</h3>
-                <p id="activeRoomSub" class="text-xs cy-muted">Phòng trò chuyện trực tiếp 2 chiều</p>
+                <p id="activeRoomSub" class="text-xs cy-muted">Trò chuyện trực tiếp 2 chiều</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button id="facetimeBtn" onclick="startFaceTimeCall()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 transition">
-                  FaceTime / Gọi Video
-                </button>
-              </div>
+              <button onclick="startFaceTimeCall()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 transition">
+                Gọi / FaceTime (Pro)
+              </button>
             </div>
 
-            <!-- ROOM SWITCHER -->
             <div class="flex flex-wrap gap-2 items-center">
-              <button onclick="selectChatRoom('global', 'Sảnh Chung Cyclones', 'Phòng trò chuyện trực tiếp 2 chiều')" class="px-3 py-1.5 rounded-xl text-xs font-semibold cy-soft">Sảnh Chung</button>
+              <button onclick="selectChatRoom('global', 'Sảnh Chung Cyclones', 'Trò chuyện trực tiếp 2 chiều')" class="px-3 py-1.5 rounded-xl text-xs font-semibold cy-soft">Sảnh Chung</button>
               <div id="groupButtonsList" class="flex flex-wrap gap-2"></div>
             </div>
 
-            <!-- CREATE GROUP BOX -->
             <div class="cy-soft rounded-2xl p-3.5 space-y-2.5">
               <div class="text-xs font-bold">Tạo nhóm chat mới</div>
               <div class="flex flex-col sm:flex-row gap-2">
-                <input id="newGroupName" type="text" placeholder="Tên nhóm chat..." class="flex-1 px-3 py-2 rounded-xl text-xs cy-input" />
-                <input id="newGroupMembers" type="text" placeholder="Thành viên (cách nhau bởi dấu phẩy, ví dụ: user2, user3)" class="flex-1 px-3 py-2 rounded-xl text-xs cy-input" />
+                <input id="newGroupName" type="text" placeholder="Tên nhóm chat" class="flex-1 px-3 py-2 rounded-xl text-xs cy-input" />
+                <input id="newGroupMembers" type="text" placeholder="Tên đăng nhập thành viên (cách nhau dấu phẩy)" class="flex-1 px-3 py-2 rounded-xl text-xs cy-input" />
                 <button onclick="createGroupChat()" class="px-4 py-2 rounded-xl text-xs font-bold cy-btn">Tạo nhóm</button>
               </div>
             </div>
 
-            <!-- MESSAGES BOX -->
             <div id="chatMessagesBox" class="h-80 overflow-y-auto scroll-thin cy-soft rounded-2xl p-4 space-y-3"></div>
+            <div id="typingIndicator" class="text-[11px] text-teal-600 dark:text-teal-300 h-4"></div>
 
-            <!-- SEND MESSAGE -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="insertEmoji(' cyclone ')" class="px-2 py-1 rounded-lg text-xs cy-soft">🌪️</button>
+              <button type="button" onclick="insertEmoji(' 👍 ')" class="px-2 py-1 rounded-lg text-xs cy-soft">👍</button>
+              <button type="button" onclick="insertEmoji(' ❤️ ')" class="px-2 py-1 rounded-lg text-xs cy-soft">❤️</button>
+              <button type="button" onclick="insertEmoji(' 😂 ')" class="px-2 py-1 rounded-lg text-xs cy-soft">😂</button>
+              <button type="button" onclick="insertEmoji(' 🔥 ')" class="px-2 py-1 rounded-lg text-xs cy-soft">🔥</button>
+            </div>
+
             <form onsubmit="sendChatMessage(event)" class="flex gap-2">
-              <input id="chatInput" type="text" placeholder="Nhập tin nhắn..." class="flex-1 px-4 py-2.5 rounded-xl text-sm cy-input" />
+              <input id="chatInput" oninput="emitTyping()" type="text" placeholder="Nhập tin nhắn..." class="flex-1 px-4 py-2.5 rounded-xl text-sm cy-input" />
               <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Gửi</button>
             </form>
           </div>
         </section>
 
-        <!-- 3. PEOPLE TAB (FRIEND / UNFRIEND / BLOCK / DM) -->
+        <!-- 3. PEOPLE TAB -->
         <section id="tab-people" class="tab-panel hidden space-y-4">
           <div class="cy-card rounded-3xl p-5 space-y-4">
-            <div>
-              <h3 class="text-lg font-bold">Cộng đồng & Danh sách bạn bè</h3>
-              <p class="text-xs cy-muted">Kết bạn, hủy kết bạn, chặn hoặc nhắn tin riêng trực tiếp với người dùng thật</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg font-bold">Cộng đồng & Bạn bè</h3>
+                <p class="text-xs cy-muted">Kết bạn, hủy kết bạn, chặn hoặc nhắn tin riêng trực tiếp</p>
+              </div>
+              <input id="peopleSearchInput" oninput="renderPeople()" type="text" placeholder="Tìm người dùng..." class="px-3 py-2 rounded-xl text-xs cy-input" />
             </div>
             <div id="peopleList" class="space-y-3"></div>
           </div>
@@ -454,7 +481,7 @@
           </div>
         </section>
 
-        <!-- 4. GAMES TAB (2D CHESS WITH CHAT, XIANGQI, TAI XIU) -->
+        <!-- 4. GAMES TAB -->
         <section id="tab-games" class="tab-panel hidden space-y-5">
           <div class="cy-card rounded-3xl p-4 flex flex-wrap gap-2">
             <button onclick="switchGame('chess')" id="gbtn-chess" class="px-4 py-2 rounded-xl text-xs font-bold cy-btn">Cờ Vua 2D (Có Chat)</button>
@@ -462,21 +489,20 @@
             <button onclick="switchGame('taixiu')" id="gbtn-taixiu" class="px-4 py-2 rounded-xl text-xs font-bold cy-soft">Tài Xỉu</button>
           </div>
 
-          <!-- CHESS 2D + LIVE CHAT -->
+          <!-- CHESS 2D + CHAT -->
           <div id="game-chess" class="game-panel cy-card rounded-3xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-lg font-bold">Cờ Vua 2D</h3>
-                <p id="chessStatus" class="text-xs cy-muted">Lượt đi: Trắng • Bấm ô quân cờ rồi bấm ô đích</p>
+                <p id="chessStatus" class="text-xs cy-muted">Lượt đi: Trắng</p>
               </div>
               <button onclick="resetChessBoard()" class="px-3.5 py-2 rounded-xl text-xs font-bold cy-soft">Ván mới</button>
             </div>
 
             <div id="chessBoard" class="chess-grid max-w-md mx-auto"></div>
 
-            <!-- LIVE CHAT IN CHESS ROOM -->
             <div class="cy-soft rounded-2xl p-3.5 space-y-2.5">
-              <div class="text-xs font-bold text-teal-600 dark:text-teal-300">Chat trực tiếp bàn Cờ Vua</div>
+              <div class="text-xs font-bold text-teal-600 dark:text-teal-300">Khung chat bàn Cờ Vua 2D</div>
               <div id="chessChatBox" class="h-36 overflow-y-auto scroll-thin space-y-1.5 text-xs"></div>
               <form onsubmit="sendChessChat(event)" class="flex gap-2">
                 <input id="chessChatInput" type="text" placeholder="Nhắn tin trong bàn cờ vua..." class="flex-1 px-3 py-2 rounded-xl text-xs cy-input" />
@@ -490,7 +516,7 @@
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-lg font-bold">Cờ Tướng</h3>
-                <p id="xiangqiStatus" class="text-xs cy-muted">Lượt đi: Đỏ • Chọn quân và di chuyển</p>
+                <p id="xiangqiStatus" class="text-xs cy-muted">Lượt đi: Đỏ</p>
               </div>
               <button onclick="resetXiangqiBoard()" class="px-3.5 py-2 rounded-xl text-xs font-bold cy-soft">Ván mới</button>
             </div>
@@ -501,7 +527,7 @@
           <div id="game-taixiu" class="game-panel hidden cy-card rounded-3xl p-5 space-y-4">
             <div>
               <h3 class="text-lg font-bold">Tài Xỉu</h3>
-              <p class="text-xs cy-muted">Xỉu: 4–10 điểm • Tài: 11–17 điểm • Kết nối trực tiếp số dư ví</p>
+              <p class="text-xs cy-muted">Xỉu: 4–10 điểm • Tài: 11–17 điểm • Cộng/trừ trực tiếp số dư ví</p>
             </div>
 
             <div id="diceDisplay" class="flex items-center justify-center gap-4 py-4">
@@ -513,10 +539,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold mb-1">Mức cược ($)</label>
-                <input id="txStake" type="number" min="1" step="1" placeholder="Nhập số tiền cược" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
+                <input id="txStake" type="number" min="1" step="1" placeholder="Nhập mức cược" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
               </div>
               <div>
-                <label class="block text-xs font-semibold mb-1">Chọn cửa</label>
+                <label class="block text-xs font-semibold mb-1">Cửa cược</label>
                 <select id="txChoice" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input">
                   <option value="TAI">TÀI (11 - 17)</option>
                   <option value="XIU">XỈU (4 - 10)</option>
@@ -529,10 +555,10 @@
           </div>
         </section>
 
-        <!-- 5. WALLET & PRO SUBSCRIPTION ($5/mo, $50/yr) -->
+        <!-- 5. WALLET & PRO -->
         <section id="tab-wallet" class="tab-panel hidden space-y-5">
           <div class="cy-card rounded-3xl p-5 space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="text-xs cy-muted">Số dư ví hiện tại</div>
                 <div id="walletBalanceBig" class="text-3xl font-bold text-teal-600 dark:text-teal-300">$0</div>
@@ -541,16 +567,20 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2">
-              <input id="topupAmount" type="number" min="1" step="1" placeholder="Nhập số tiền nạp ($)" class="flex-1 px-4 py-2.5 rounded-xl text-sm cy-input" />
-              <button onclick="topupWallet()" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Nạp số dư</button>
+              <input id="topupAmount" type="number" min="1" step="1" placeholder="Số tiền nạp ($)" class="flex-1 px-4 py-2.5 rounded-xl text-sm cy-input" />
+              <button onclick="topupWallet()" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Nạp ví</button>
+            </div>
+
+            <div class="pt-2 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider cy-muted">Lịch sử giao dịch</div>
+              <div id="txHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto scroll-thin text-xs"></div>
             </div>
           </div>
 
-          <!-- PRO PAYMENT GATEWAY -->
           <div class="cy-card rounded-3xl p-5 space-y-4">
             <div>
-              <h3 class="text-lg font-bold">Nâng cấp Cyclones Pro — Mở khóa Gọi / FaceTime</h3>
-              <p class="text-xs cy-muted">Thanh toán qua cổng thanh toán để mở khóa tính năng gọi video/FaceTime trực tiếp với người dùng khác.</p>
+              <h3 class="text-lg font-bold">Gói Cyclones Pro — Mở khóa Gọi / FaceTime</h3>
+              <p class="text-xs cy-muted">Gói tháng $5 / user hoặc gói năm $50 / user qua cổng thanh toán</p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -558,7 +588,7 @@
                 <input type="radio" name="proCycle" value="monthly" checked class="mt-1" />
                 <div>
                   <div class="font-bold text-sm">Gói Tháng — $5 / user</div>
-                  <div class="text-xs cy-muted">Hiệu lực 30 ngày • Mở khóa FaceTime</div>
+                  <div class="text-xs cy-muted">30 ngày • Mở khóa gọi video/FaceTime</div>
                 </div>
               </label>
 
@@ -566,38 +596,38 @@
                 <input type="radio" name="proCycle" value="yearly" class="mt-1" />
                 <div>
                   <div class="font-bold text-sm">Gói Năm — $50 / user</div>
-                  <div class="text-xs cy-muted">Hiệu lực 365 ngày • Tiết kiệm hơn • Mở khóa FaceTime</div>
+                  <div class="text-xs cy-muted">365 ngày • Mở khóa gọi video/FaceTime</div>
                 </div>
               </label>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold mb-1">Số thẻ / Mã thanh toán</label>
-                <input id="payCardNumber" type="text" placeholder="Nhập số thẻ thanh toán" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
+                <label class="block text-xs font-semibold mb-1">Thông tin thẻ thanh toán</label>
+                <input id="payCardNumber" type="text" placeholder="Số thẻ" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
               </div>
               <div>
-                <label class="block text-xs font-semibold mb-1">CVV / Bảo mật</label>
+                <label class="block text-xs font-semibold mb-1">Mã bảo mật</label>
                 <input id="payCardCvv" type="text" placeholder="CVV" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
               </div>
             </div>
 
-            <button onclick="subscribePro()" class="w-full py-3 rounded-xl text-sm font-bold cy-btn">Thanh toán & Kích hoạt gói Pro</button>
+            <button onclick="subscribePro()" class="w-full py-3 rounded-xl text-sm font-bold cy-btn">Thanh toán & Kích hoạt Pro</button>
           </div>
         </section>
 
         <!-- 6. PROFILE TAB -->
         <section id="tab-profile" class="tab-panel hidden">
           <form onsubmit="saveProfile(event)" class="cy-card rounded-3xl p-5 space-y-4">
-            <h3 class="text-lg font-bold">Hồ sơ cá nhân, ảnh đại diện & ảnh bìa</h3>
+            <h3 class="text-lg font-bold">Hồ sơ, ảnh đại diện & ảnh hình nền</h3>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold mb-1">Tải ảnh đại diện</label>
+                <label class="block text-xs font-semibold mb-1">Ảnh đại diện</label>
                 <input type="file" accept="image/*" onchange="handleProfileImage(event, 'avatar')" class="w-full text-xs cy-input rounded-xl p-2" />
               </div>
               <div>
-                <label class="block text-xs font-semibold mb-1">Tải ảnh hình nền</label>
+                <label class="block text-xs font-semibold mb-1">Ảnh hình nền</label>
                 <input type="file" accept="image/*" onchange="handleProfileImage(event, 'cover')" class="w-full text-xs cy-input rounded-xl p-2" />
               </div>
             </div>
@@ -613,37 +643,42 @@
               </div>
             </div>
 
+            <div>
+              <label class="block text-xs font-semibold mb-1">Giới thiệu bản thân</label>
+              <textarea id="profBio" rows="2" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input"></textarea>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-semibold mb-1">Bản dạng giới</label>
-                <input id="profGender" type="text" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
+                <input id="profGender" type="text" class="w-full px-3 py-2.5 rounded-xl text-sm cy-input" />
               </div>
               <div>
                 <label class="block text-xs font-semibold mb-1">Xu hướng tính dục</label>
-                <input id="profOrientation" type="text" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
+                <input id="profOrientation" type="text" class="w-full px-3 py-2.5 rounded-xl text-sm cy-input" />
               </div>
               <div>
                 <label class="block text-xs font-semibold mb-1">Quốc tịch</label>
-                <input id="profNationality" type="text" class="w-full px-3.5 py-2.5 rounded-xl text-sm cy-input" />
+                <input id="profNationality" type="text" class="w-full px-3 py-2.5 rounded-xl text-sm cy-input" />
               </div>
             </div>
 
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Lưu thay đổi hồ sơ</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold cy-btn">Lưu hồ sơ</button>
           </form>
         </section>
       </div>
 
-      <!-- RIGHT SIDEBAR (ONLINE USERS) -->
+      <!-- RIGHT SIDEBAR -->
       <aside class="lg:col-span-3 space-y-4">
         <div class="cy-card rounded-3xl p-4 space-y-3">
-          <div class="font-bold text-sm">Người dùng trên Cyclones</div>
-          <div id="rightUsersList" class="space-y-2.5 max-h-[520px] overflow-y-auto scroll-thin"></div>
+          <div class="font-bold text-sm">Thành viên Cyclones</div>
+          <div id="rightUsersList" class="space-y-2.5 max-h-[540px] overflow-y-auto scroll-thin"></div>
         </div>
       </aside>
     </div>
   </main>
 
-  <!-- FACETIME / VIDEO CALL MODAL -->
+  <!-- FACETIME / CALL MODAL -->
   <div id="callModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="cy-card rounded-3xl max-w-xl w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -658,14 +693,13 @@
         <video id="localVideo" autoplay playsinline muted class="w-full h-48 rounded-2xl bg-black object-cover"></video>
         <div class="w-full h-48 rounded-2xl cy-soft flex flex-col items-center justify-center p-4 text-center">
           <div id="remoteCallPeer" class="font-bold text-sm text-teal-600 dark:text-teal-300">Đang chờ người tham gia</div>
-          <p class="text-xs cy-muted mt-1">Tín hiệu gọi thời gian thực 2 chiều qua Cyclones Pro</p>
+          <p class="text-xs cy-muted mt-1">Gọi video trực tiếp dành cho thành viên Cyclones Pro</p>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    // ==================== STATE ====================
     let TOKEN = localStorage.getItem('cyclones_token') || '';
     let ME = null;
     let USERS = [];
@@ -680,8 +714,8 @@
     let DRAFT_PROFILE_AVATAR = '';
     let DRAFT_PROFILE_COVER = '';
     let LOCAL_STREAM = null;
+    let typingTimeout = null;
 
-    // ==================== THEME & DIAGNOSTICS ====================
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       localStorage.setItem('cyclones_theme', theme);
@@ -716,7 +750,7 @@
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed bottom-5 right-5 z-[100] max-w-sm px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-xl ${isError ? 'bg-rose-600' : 'bg-teal-700'}`;
+      el.className = `fixed bottom-5 right-5 z-[100] max-w-sm px-4 py-3 rounded-2xl text-sm font-medium text-white shadow-2xl ${isError ? 'bg-rose-600' : 'bg-teal-700'}`;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
@@ -731,7 +765,6 @@
       return data;
     }
 
-    // ==================== AUTH ====================
     function setAuthMode(mode) {
       const isLogin = mode === 'login';
       document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
@@ -743,17 +776,15 @@
     function sendOtpCode() {
       const email = document.getElementById('regEmail').value.trim();
       const phone = document.getElementById('regPhone').value.trim();
-      if (!email && !phone) {
-        return showToast('Nhập Email hoặc Số điện thoại trước khi gửi OTP', true);
-      }
+      if (!email && !phone) return showToast('Nhập Email hoặc Số điện thoại trước khi gửi OTP', true);
       GENERATED_OTP = String(Math.floor(100000 + Math.random() * 900000));
-      document.getElementById('otpHint').textContent = `Mã OTP: ${GENERATED_OTP}`;
+      document.getElementById('otpHint').textContent = `OTP: ${GENERATED_OTP}`;
       showToast(`Đã gửi mã OTP tới ${email || phone}`);
     }
 
     function quickSSO(provider) {
       setAuthMode('register');
-      showToast(`Đã chọn xác thực ${provider} — hãy nhập tên đăng nhập và mật khẩu để hoàn tất`);
+      showToast(`Đã chọn ${provider} — hãy nhập tên đăng nhập và mật khẩu để tạo tài khoản`);
     }
 
     function getDiagPayload() {
@@ -772,7 +803,7 @@
         const otpVal = document.getElementById('regOtpInput').value.trim();
 
         if ((email || phone) && GENERATED_OTP && otpVal !== GENERATED_OTP) {
-          return showToast('Mã OTP xác thực chưa khớp', true);
+          return showToast('Mã OTP chưa khớp', true);
         }
 
         const payload = {
@@ -789,10 +820,7 @@
           ...getDiagPayload()
         };
 
-        const data = await api('/api/auth/register', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
+        const data = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
         TOKEN = data.token;
         localStorage.setItem('cyclones_token', TOKEN);
         ME = data.user;
@@ -811,10 +839,7 @@
           password: document.getElementById('loginPassword').value,
           ...getDiagPayload()
         };
-        const data = await api('/api/auth/login', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
+        const data = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) });
         TOKEN = data.token;
         localStorage.setItem('cyclones_token', TOKEN);
         ME = data.user;
@@ -842,7 +867,6 @@
       showToast('Đã đăng xuất');
     }
 
-    // ==================== BOOTSTRAP & SOCKET.IO ====================
     async function enterApp() {
       const boot = await api('/api/bootstrap');
       ME = boot.me;
@@ -872,6 +896,7 @@
         if (!POSTS.some(p => p._id === post._id)) {
           POSTS.unshift(post);
           renderFeed();
+          renderUserShell();
         }
       });
 
@@ -879,6 +904,12 @@
         const idx = POSTS.findIndex(p => p._id === post._id);
         if (idx !== -1) POSTS[idx] = post;
         renderFeed();
+      });
+
+      SOCKET.on('post:deleted', ({ id }) => {
+        POSTS = POSTS.filter(p => String(p._id) !== String(id));
+        renderFeed();
+        renderUserShell();
       });
 
       SOCKET.on('posts:refresh', async () => {
@@ -907,6 +938,15 @@
         }
       });
 
+      SOCKET.on('chat:typing', ({ username, roomId }) => {
+        if (roomId === ACTIVE_ROOM && username !== ME?.username) {
+          const el = document.getElementById('typingIndicator');
+          el.textContent = `@${username} đang nhập tin nhắn...`;
+          clearTimeout(window.__typingClear);
+          window.__typingClear = setTimeout(() => { el.textContent = ''; }, 1800);
+        }
+      });
+
       SOCKET.on('chat:message', (msg) => {
         if ((ME?.blocked || []).includes(msg.sender)) return;
         if (msg.roomId === ACTIVE_ROOM) {
@@ -924,13 +964,13 @@
           chessBoard = moveData.board;
           chessTurn = moveData.turn || 'w';
           renderChessBoard();
-          showToast(`${from} vừa đi một nước Cờ Vua`);
+          showToast(`${from} vừa đi nước Cờ Vua`);
         }
         if (gameType === 'xiangqi' && Array.isArray(moveData?.board)) {
           xiangqiBoard = moveData.board;
           xiangqiTurn = moveData.turn || 'r';
           renderXiangqiBoard();
-          showToast(`${from} vừa đi một nước Cờ Tướng`);
+          showToast(`${from} vừa đi nước Cờ Tướng`);
         }
       });
 
@@ -948,7 +988,6 @@
       });
     }
 
-    // ==================== NAVIGATION ====================
     function switchTab(tabName) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const active = document.getElementById(`tab-${tabName}`);
@@ -967,7 +1006,6 @@
       }
     }
 
-    // ==================== RENDER SHELL & PROFILE ====================
     function renderAll() {
       renderUserShell();
       fillProfileForm();
@@ -976,6 +1014,7 @@
       renderChatMessages();
       renderPeople();
       renderRightUsers();
+      renderTransactions();
       renderChessBoard();
       renderXiangqiBoard();
     }
@@ -985,10 +1024,19 @@
       const name = ME.displayName || ME.username;
       document.getElementById('sideName').textContent = name;
       document.getElementById('sideHandle').textContent = `@${ME.username}`;
+      document.getElementById('sideBio').textContent = ME.bio || '';
       document.getElementById('sideBalance').textContent = `$${ME.balance ?? 0}`;
       document.getElementById('headerBalance').textContent = `$${ME.balance ?? 0}`;
       document.getElementById('walletBalanceBig').textContent = `$${ME.balance ?? 0}`;
       document.getElementById('sideFriendsCount').textContent = (ME.friends || []).length;
+      document.getElementById('sidePostsCount').textContent = POSTS.filter(p => p.author === ME.username).length;
+
+      const metaLines = [];
+      if (ME.dob) metaLines.push(`Ngày sinh: ${ME.dob}`);
+      if (ME.genderIdentity) metaLines.push(`Bản dạng giới: ${ME.genderIdentity}`);
+      if (ME.orientation) metaLines.push(`Xu hướng tính dục: ${ME.orientation}`);
+      if (ME.nationality) metaLines.push(`Quốc tịch: ${ME.nationality}`);
+      document.getElementById('sideIdentityMeta').innerHTML = metaLines.map(x => `<div>• ${x}</div>`).join('');
 
       const isPro = !!ME.isPro;
       document.getElementById('headerProBadge').classList.toggle('hidden', !isPro);
@@ -1001,16 +1049,15 @@
         : name.slice(0, 1).toUpperCase();
 
       const covBox = document.getElementById('sideCoverBox');
-      if (ME.cover) {
-        covBox.style.backgroundImage = `url('${ME.cover}')`;
-      } else {
-        covBox.style.backgroundImage = '';
-      }
+      covBox.style.backgroundImage = ME.cover ? `url('${ME.cover}')` : '';
+
+      renderTransactions();
     }
 
     function fillProfileForm() {
       if (!ME) return;
       document.getElementById('profDisplayName').value = ME.displayName || '';
+      document.getElementById('profBio').value = ME.bio || '';
       document.getElementById('profDob').value = ME.dob || '';
       document.getElementById('profGender').value = ME.genderIdentity || '';
       document.getElementById('profOrientation').value = ME.orientation || '';
@@ -1024,7 +1071,7 @@
       reader.onload = () => {
         if (field === 'avatar') DRAFT_PROFILE_AVATAR = reader.result;
         if (field === 'cover') DRAFT_PROFILE_COVER = reader.result;
-        showToast('Đã chọn ảnh, bấm Lưu thay đổi hồ sơ để cập nhật');
+        showToast('Đã tải ảnh, bấm Lưu hồ sơ để áp dụng');
       };
       reader.readAsDataURL(file);
     }
@@ -1034,6 +1081,7 @@
       try {
         const body = {
           displayName: document.getElementById('profDisplayName').value.trim(),
+          bio: document.getElementById('profBio').value.trim(),
           dob: document.getElementById('profDob').value,
           genderIdentity: document.getElementById('profGender').value.trim(),
           orientation: document.getElementById('profOrientation').value.trim(),
@@ -1053,10 +1101,8 @@
       }
     }
 
-    // ==================== POSTS ====================
     document.getElementById('postMediaType').addEventListener('change', (e) => {
-      const val = e.target.value;
-      document.getElementById('postMediaUrlWrap').classList.toggle('hidden', val === 'none');
+      document.getElementById('postMediaUrlWrap').classList.toggle('hidden', e.target.value === 'none');
     });
 
     function handlePostFile(e) {
@@ -1085,13 +1131,11 @@
         const mediaType = document.getElementById('postMediaType').value;
         const mediaUrl = DRAFT_MEDIA_URL || document.getElementById('postMediaUrl').value.trim();
 
-        const res = await api('/api/posts', {
-          method: 'POST',
-          body: JSON.stringify({ content, mediaType, mediaUrl })
-        });
+        const res = await api('/api/posts', { method: 'POST', body: JSON.stringify({ content, mediaType, mediaUrl }) });
         if (!POSTS.some(p => p._id === res.post._id)) {
           POSTS.unshift(res.post);
           renderFeed();
+          renderUserShell();
         }
         document.getElementById('postContent').value = '';
         document.getElementById('postMediaUrl').value = '';
@@ -1101,6 +1145,18 @@
         document.getElementById('postPreviewBox').classList.add('hidden');
         DRAFT_MEDIA_URL = '';
         showToast('Đã đăng bài!');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function deletePost(postId) {
+      try {
+        await api(`/api/posts/${postId}`, { method: 'DELETE' });
+        POSTS = POSTS.filter(p => String(p._id) !== String(postId));
+        renderFeed();
+        renderUserShell();
+        showToast('Đã xóa bài viết');
       } catch (err) {
         showToast(err.message, true);
       }
@@ -1116,20 +1172,32 @@
         if (isVideoSrc) {
           return `<video src="${post.mediaUrl}" controls class="w-full max-h-96 rounded-2xl mt-3 bg-black"></video>`;
         }
-        return `<a href="${post.mediaUrl}" target="_blank" rel="noopener noreferrer" class="block mt-3 p-3.5 rounded-2xl cy-soft text-xs font-semibold text-teal-600 dark:text-teal-300 break-all">Xem liên kết phim / video: ${post.mediaUrl}</a>`;
+        return `<a href="${post.mediaUrl}" target="_blank" rel="noopener noreferrer" class="block mt-3 p-3.5 rounded-2xl cy-soft text-xs font-semibold text-teal-600 dark:text-teal-300 break-all">Mở phim / video: ${post.mediaUrl}</a>`;
       }
       return '';
     }
 
     function renderFeed() {
       const box = document.getElementById('feedList');
-      if (!POSTS.length) {
-        box.innerHTML = `<div class="cy-card rounded-3xl p-8 text-center text-sm cy-muted">Chưa có bài viết nào. Hãy là người đầu tiên đăng bài trên Cyclones!</div>`;
+      const q = (document.getElementById('feedSearchInput')?.value || '').trim().toLowerCase();
+      const filterType = document.getElementById('feedFilterType')?.value || 'all';
+
+      const filtered = POSTS.filter(p => {
+        if (filterType !== 'all' && p.mediaType !== filterType) return false;
+        if (!q) return true;
+        return (p.content || '').toLowerCase().includes(q)
+          || (p.author || '').toLowerCase().includes(q)
+          || (p.authorName || '').toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="cy-card rounded-3xl p-8 text-center text-sm cy-muted">Chưa có bài viết phù hợp.</div>`;
         return;
       }
 
-      box.innerHTML = POSTS.map(post => {
+      box.innerHTML = filtered.map(post => {
         const liked = (post.likes || []).includes(ME?.username);
+        const isOwner = post.author === ME?.username;
         const commentsHtml = (post.comments || []).map(c => `
           <div class="text-xs cy-soft rounded-xl px-3 py-2">
             <span class="font-bold">${c.userName || c.user}:</span> <span>${c.text}</span>
@@ -1138,17 +1206,20 @@
 
         return `
           <article class="cy-card rounded-3xl p-5 space-y-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-teal-600 text-white font-bold flex items-center justify-center overflow-hidden shrink-0">
-                ${post.authorAvatar ? `<img src="${post.authorAvatar}" class="w-full h-full object-cover" />` : (post.authorName || post.author || 'U').slice(0,1).toUpperCase()}
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-bold text-sm truncate">${post.authorName || post.author}</span>
-                  ${post.isPro ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-500">PRO</span>' : ''}
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-teal-600 text-white font-bold flex items-center justify-center overflow-hidden shrink-0">
+                  ${post.authorAvatar ? `<img src="${post.authorAvatar}" class="w-full h-full object-cover" />` : (post.authorName || post.author || 'U').slice(0,1).toUpperCase()}
                 </div>
-                <div class="text-[11px] cy-muted">@${post.author} • ${new Date(post.createdAt).toLocaleString('vi-VN')}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-sm truncate">${post.authorName || post.author}</span>
+                    ${post.isPro ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-500">PRO</span>' : ''}
+                  </div>
+                  <div class="text-[11px] cy-muted">@${post.author} • ${new Date(post.createdAt).toLocaleString('vi-VN')}</div>
+                </div>
               </div>
+              ${isOwner ? `<button onclick="deletePost('${post._id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/10 text-rose-500">Xóa</button>` : ''}
             </div>
 
             ${post.content ? `<p class="text-sm whitespace-pre-line leading-relaxed">${post.content}</p>` : ''}
@@ -1174,11 +1245,7 @@
     }
 
     async function toggleLike(postId) {
-      try {
-        await api(`/api/posts/${postId}/like`, { method: 'POST' });
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      try { await api(`/api/posts/${postId}/like`, { method: 'POST' }); } catch (err) { showToast(err.message, true); }
     }
 
     async function submitComment(e, postId) {
@@ -1189,12 +1256,9 @@
       try {
         await api(`/api/posts/${postId}/comment`, { method: 'POST', body: JSON.stringify({ text }) });
         input.value = '';
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      } catch (err) { showToast(err.message, true); }
     }
 
-    // ==================== CHAT, GROUPS & FACETIME ====================
     function makeDmRoom(u1, u2) {
       return 'dm_' + [u1, u2].sort().join('_');
     }
@@ -1203,6 +1267,7 @@
       ACTIVE_ROOM = roomId;
       document.getElementById('activeRoomTitle').textContent = title;
       document.getElementById('activeRoomSub').textContent = subtitle || roomId;
+      document.getElementById('typingIndicator').textContent = '';
       if (SOCKET) SOCKET.emit('room:join', roomId);
       loadRoomMessages(roomId);
     }
@@ -1212,9 +1277,7 @@
         const res = await api(`/api/messages/${encodeURIComponent(roomId)}`);
         CHAT_MESSAGES = res.messages || [];
         renderChatMessages();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      } catch (err) { showToast(err.message, true); }
     }
 
     function renderChatMessages() {
@@ -1227,12 +1290,29 @@
         const mine = m.sender === ME?.username;
         return `
           <div class="flex flex-col ${mine ? 'items-end' : 'items-start'}">
-            <div class="text-[10px] cy-muted mb-0.5">${m.senderName || m.sender}</div>
+            <div class="text-[10px] cy-muted mb-0.5 flex items-center gap-1">
+              <span>${m.senderName || m.sender}</span>
+              ${m.senderPro ? '<span class="text-amber-500 font-bold">PRO</span>' : ''}
+            </div>
             <div class="max-w-xs sm:max-w-md px-3.5 py-2 rounded-2xl text-sm ${mine ? 'cy-btn' : 'cy-card'}">${m.text}</div>
           </div>
         `;
       }).join('');
       box.scrollTop = box.scrollHeight;
+    }
+
+    function emitTyping() {
+      if (!SOCKET) return;
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        SOCKET.emit('chat:typing', { roomId: ACTIVE_ROOM });
+      }, 150);
+    }
+
+    function insertEmoji(sym) {
+      const inp = document.getElementById('chatInput');
+      inp.value = (inp.value || '') + sym;
+      inp.focus();
     }
 
     function sendChatMessage(e) {
@@ -1264,9 +1344,7 @@
         document.getElementById('newGroupMembers').value = '';
         selectChatRoom(res.group.groupId, res.group.name, 'Nhóm chat mới');
         showToast('Đã tạo nhóm chat');
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      } catch (err) { showToast(err.message, true); }
     }
 
     async function enableLocalCamera() {
@@ -1280,7 +1358,7 @@
 
     async function startFaceTimeCall() {
       if (!ME?.isPro) {
-        showToast('Tính năng gọi / FaceTime yêu cầu gói Cyclones Pro ($5/tháng hoặc $50/năm)', true);
+        showToast('Cần nâng cấp gói Pro ($5/tháng hoặc $50/năm) để mở khóa gọi / FaceTime', true);
         switchTab('wallet');
         return;
       }
@@ -1289,12 +1367,10 @@
         : '';
       document.getElementById('callModal').classList.remove('hidden');
       document.getElementById('callTitle').textContent = target ? `FaceTime với @${target}` : 'Cyclones FaceTime';
-      document.getElementById('callStatus').textContent = 'Đang bật camera & tín hiệu gọi...';
-      document.getElementById('remoteCallPeer').textContent = target ? `@${target}` : 'Phòng gọi trực tiếp';
+      document.getElementById('callStatus').textContent = 'Đang bật camera & kết nối...';
+      document.getElementById('remoteCallPeer').textContent = target ? `@${target}` : 'Phòng gọi Pro';
       await enableLocalCamera();
-      if (SOCKET && target) {
-        SOCKET.emit('call:signal', { toUsername: target, signalType: 'ring' });
-      }
+      if (SOCKET && target) SOCKET.emit('call:signal', { toUsername: target, signalType: 'ring' });
     }
 
     function endFaceTimeCall(notifyPeer = true) {
@@ -1309,16 +1385,21 @@
       }
     }
 
-    // ==================== PEOPLE (FRIEND / UNFRIEND / BLOCK) ====================
     function renderPeople() {
       const box = document.getElementById('peopleList');
       const blockedBox = document.getElementById('blockedList');
+      const q = (document.getElementById('peopleSearchInput')?.value || '').trim().toLowerCase();
       const blockedSet = new Set(ME?.blocked || []);
       const friendSet = new Set(ME?.friends || []);
 
-      const others = USERS.filter(u => u.username !== ME?.username && !blockedSet.has(u.username));
+      const others = USERS.filter(u => {
+        if (u.username === ME?.username || blockedSet.has(u.username)) return false;
+        if (!q) return true;
+        return (u.username || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q);
+      });
+
       if (!others.length) {
-        box.innerHTML = `<div class="text-xs cy-muted">Chưa có người dùng khác đăng ký.</div>`;
+        box.innerHTML = `<div class="text-xs cy-muted">Chưa có người dùng khác phù hợp.</div>`;
       } else {
         box.innerHTML = others.map(u => {
           const isFriend = friendSet.has(u.username);
@@ -1327,6 +1408,7 @@
               <div>
                 <div class="font-bold text-sm flex items-center gap-2">
                   <span>${u.displayName || u.username}</span>
+                  ${u.isPro ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-500">PRO</span>' : ''}
                   <span class="w-2 h-2 rounded-full ${u.online ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
                 </div>
                 <div class="text-xs cy-muted">@${u.username} ${u.nationality ? '• ' + u.nationality : ''}</div>
@@ -1351,7 +1433,7 @@
               <button onclick="socialAction('${uname}', 'unblock')" class="text-teal-600 dark:text-teal-300 font-semibold">Bỏ chặn</button>
             </div>
           `).join('')
-        : `<div class="cy-muted">Không có người dùng nào bị chặn.</div>`;
+        : `<div class="cy-muted">Chưa chặn người dùng nào.</div>`;
     }
 
     function renderRightUsers() {
@@ -1359,13 +1441,16 @@
       const blockedSet = new Set(ME?.blocked || []);
       const list = USERS.filter(u => u.username !== ME?.username && !blockedSet.has(u.username));
       if (!list.length) {
-        box.innerHTML = `<div class="text-xs cy-muted">Chưa có thành viên khác trực tuyến.</div>`;
+        box.innerHTML = `<div class="text-xs cy-muted">Chưa có thành viên khác.</div>`;
         return;
       }
       box.innerHTML = list.map(u => `
-        <div onclick="openDmWith('${u.username}', '${u.displayName || u.username}')" class="flex items-center justify-between p-2 rounded-xl cy-soft cursor-pointer hover:border-teal-500 transition">
+        <div onclick="openDmWith('${u.username}', '${u.displayName || u.username}')" class="flex items-center justify-between p-2.5 rounded-xl cy-soft cursor-pointer hover:border-teal-500 transition">
           <div class="min-w-0">
-            <div class="text-xs font-bold truncate">${u.displayName || u.username}</div>
+            <div class="text-xs font-bold truncate flex items-center gap-1">
+              <span>${u.displayName || u.username}</span>
+              ${u.isPro ? '<span class="text-amber-500 text-[10px]">PRO</span>' : ''}
+            </div>
             <div class="text-[11px] cy-muted truncate">@${u.username}</div>
           </div>
           <span class="w-2.5 h-2.5 rounded-full shrink-0 ${u.online ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
@@ -1380,21 +1465,16 @@
 
     async function socialAction(targetUsername, action) {
       try {
-        const res = await api('/api/social/action', {
-          method: 'POST',
-          body: JSON.stringify({ targetUsername, action })
-        });
+        const res = await api('/api/social/action', { method: 'POST', body: JSON.stringify({ targetUsername, action }) });
         ME = res.me;
         renderUserShell();
         renderPeople();
         renderRightUsers();
-        showToast('Đã cập nhật kết nối');
-      } catch (err) {
-        showToast(err.message, true);
-      }
+        showToast('Đã cập nhật');
+      } catch (err) { showToast(err.message, true); }
     }
 
-    // ==================== GAMES: CHESS 2D, XIANGQI, TAI XIU ====================
+    // GAMES
     function switchGame(name) {
       document.querySelectorAll('.game-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`game-${name}`).classList.remove('hidden');
@@ -1472,13 +1552,7 @@
         chessSelected = null;
         chessTurn = chessTurn === 'w' ? 'b' : 'w';
         renderChessBoard();
-        if (SOCKET) {
-          SOCKET.emit('game:move', {
-            roomId: 'chess_table',
-            gameType: 'chess',
-            moveData: { board: chessBoard, turn: chessTurn }
-          });
-        }
+        if (SOCKET) SOCKET.emit('game:move', { roomId: 'chess_table', gameType: 'chess', moveData: { board: chessBoard, turn: chessTurn } });
       }
     }
 
@@ -1577,13 +1651,7 @@
         xiangqiSelected = null;
         xiangqiTurn = xiangqiTurn === 'r' ? 'b' : 'r';
         renderXiangqiBoard();
-        if (SOCKET) {
-          SOCKET.emit('game:move', {
-            roomId: 'xiangqi_table',
-            gameType: 'xiangqi',
-            moveData: { board: xiangqiBoard, turn: xiangqiTurn }
-          });
-        }
+        if (SOCKET) SOCKET.emit('game:move', { roomId: 'xiangqi_table', gameType: 'xiangqi', moveData: { board: xiangqiBoard, turn: xiangqiTurn } });
       }
     }
 
@@ -1606,22 +1674,36 @@
           <div class="w-14 h-14 rounded-2xl cy-soft flex items-center justify-center text-xl font-bold">${d3}</div>
         `;
 
-        const res = await api('/api/game/bettle', {
-          method: 'POST',
-          body: JSON.stringify({ gameType: 'taixiu', stake, won })
-        });
+        const res = await api('/api/game/bettle', { method: 'POST', body: JSON.stringify({ gameType: 'taixiu', stake, won }) });
         ME = res.user;
         renderUserShell();
 
         const msg = `Tổng ${sum} điểm (${outcome === 'TAI' ? 'TÀI' : 'XỈU'}) — ${won ? `Thắng +$${stake}` : `Thua -$${stake}`}`;
         document.getElementById('txResultText').textContent = msg;
         showToast(msg, !won);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      } catch (err) { showToast(err.message, true); }
     }
 
-    // ==================== WALLET & PRO ====================
+    // WALLET & PRO
+    function renderTransactions() {
+      const box = document.getElementById('txHistoryList');
+      if (!box) return;
+      const txs = ME?.transactions || [];
+      if (!txs.length) {
+        box.innerHTML = `<div class="cy-muted">Chưa có giao dịch nào.</div>`;
+        return;
+      }
+      box.innerHTML = txs.map(t => {
+        const pos = Number(t.amount) >= 0;
+        return `
+          <div class="flex items-center justify-between cy-soft rounded-xl px-3 py-2">
+            <span class="truncate pr-2">${t.note || t.type}</span>
+            <span class="font-bold shrink-0 ${pos ? 'text-emerald-500' : 'text-rose-500'}">${pos ? '+' : ''}$${t.amount}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function topupWallet() {
       try {
         const amount = Number(document.getElementById('topupAmount').value);
@@ -1629,10 +1711,8 @@
         ME = res.user;
         renderUserShell();
         document.getElementById('topupAmount').value = '';
-        showToast(`Đã nạp $${amount} vào ví`);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+        showToast(`Đã nạp $${amount}`);
+      } catch (err) { showToast(err.message, true); }
     }
 
     async function subscribePro() {
@@ -1640,32 +1720,22 @@
         const cycle = document.querySelector('input[name="proCycle"]:checked')?.value || 'monthly';
         const cardRaw = document.getElementById('payCardNumber').value.trim();
         const cardLast4 = cardRaw.slice(-4);
-        const res = await api('/api/pro/subscribe', {
-          method: 'POST',
-          body: JSON.stringify({ cycle, cardLast4 })
-        });
+        const res = await api('/api/pro/subscribe', { method: 'POST', body: JSON.stringify({ cycle, cardLast4 }) });
         ME = res.user;
         renderUserShell();
         document.getElementById('payCardNumber').value = '';
         document.getElementById('payCardCvv').value = '';
-        showToast(`Kích hoạt gói Pro thành công! Đã mở khóa gọi / FaceTime`);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+        showToast('Kích hoạt gói Pro thành công! Đã mở khóa gọi / FaceTime');
+      } catch (err) { showToast(err.message, true); }
     }
 
-    // ==================== INIT ====================
     (async function init() {
       applyTheme(localStorage.getItem('cyclones_theme') || 'light');
       updateDeviceDiagnostics();
       setInterval(updateDeviceDiagnostics, 30000);
 
       if (TOKEN) {
-        try {
-          await enterApp();
-        } catch (_) {
-          logout();
-        }
+        try { await enterApp(); } catch (_) { logout(); }
       }
     })();
   </script>
